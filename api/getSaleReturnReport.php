@@ -5,6 +5,7 @@ $data = [
     'from' => $_GET['from'],
     'to' => $_GET['to'],
     'orderId' => $_GET['orderId'],
+    'customer_name' => !empty($_GET['customer_name']) ? trim($_GET['customer_name']) : '',
     'orderType' => !empty($_GET['orderType']) && $_GET['orderType'] == 'linked' ? 1 : 0,
     'deleted' => !empty($_GET['orderType']) && $_GET['orderType'] == 'deleted' ? 1 : 0
 ];

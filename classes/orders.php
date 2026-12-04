@@ -1363,6 +1363,11 @@ class Orders extends Connection
             if (!empty($params['orderId'])) {
                 $toCondition = " AND o.id='" . $params['orderId'] . "' ";
             }
+            // Like the orders list: a name search looks across all dates. It matches the
+            // name typed on the return or, for a customer return, the linked customer.
+            if (!empty($params['customer_name'])) {
+                $toCondition = " AND (o.customer_name LIKE :customerName OR (o.is_supplier != 2 AND c.full_name LIKE :customerName2)) ";
+            }
 
             if (!empty($params['deleted'])) {
                 // deleted from either tab (own returns or ones linked to this shop)
@@ -1380,6 +1385,10 @@ class Orders extends Connection
             $stmt = "SELECT o.*, o.amount as price, full_name, account_id FROM `{$this->table_ro}` AS o LEFT JOIN customers AS c ON c.id = o.customer_id WHERE ($flagCondition) " . $toCondition . '  ' . '  ORDER BY id desc';
             $prepare = $dbh->prepare($stmt);
             $prepare->bindParam(':shopId', $shopId, PDO::PARAM_STR);
+            if (!empty($params['customer_name'])) {
+                $prepare->bindValue(':customerName', '%' . $params['customer_name'] . '%', PDO::PARAM_STR);
+                $prepare->bindValue(':customerName2', '%' . $params['customer_name'] . '%', PDO::PARAM_STR);
+            }
             $prepare->execute();
             $result = $prepare->fetchAll(PDO::FETCH_ASSOC);
             $orderIds = [];
