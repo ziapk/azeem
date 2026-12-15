@@ -133,8 +133,16 @@ echo mainHeader(['page' => 'sale_returns']);
             <tbody>
                 <tr>
                     <th rowspan="10"></th>
+                    <th class="text-right" colspan="7">Total Amount</th>
+                    <th>{{grossTotal | number: 2}}</th>
+                </tr>
+                <tr>
+                    <td class="text-right" colspan="7">Items Discount</td>
+                    <td><strong>{{itemsDiscount | number: 2}}</strong></td>
+                </tr>
+                <tr>
                     <th class="text-right" colspan="7">Sub Total</th>
-                    <th>{{subTotal}}</th>
+                    <th>{{subTotal | number: 2}}</th>
                 </tr>
                 <tr>
                     <td class="text-right" colspan="7">Given Discount</td>
@@ -152,11 +160,12 @@ echo mainHeader(['page' => 'sale_returns']);
                     <td class="text-right" colspan="7">Additional Discount</td>
                     <td><strong>{{discount | number: 2}}</strong></td>
                 </tr>
-                <tr ng-if="grandTotal">
+                <tr>
                     <th class="text-right" colspan="7">Grand Total</th>
-                    <th>{{grandTotal}}</th>
+                    <th>{{grandTotal | number: 2}}</th>
                 </tr>
-                <tr ng-if="grandTotal">
+                <!-- ng-show, not ng-if: ng-if's child scope would keep a typed amount on screen after the real one changed -->
+                <tr ng-show="grandTotal">
                     <th class="text-right" colspan="7">Pay Amount</th>
                     <th width="200"><input type="number" ng-model="payment_amount" ng-change="calcBalanc(payment_amount)" class="form-control"></th>
                 </tr>
@@ -255,13 +264,14 @@ echo mainFooter();
         $scope.items = $scope.order?.order_items?.map(r => ({
             ...r,
             qty: parseFloat(r.quantity),
-            pprice: parseFloat(r.price.toString()),
-            price: parseFloat(r.price.toString()),
-            unpack_qty: parseFloat(r.unpack_qty.toString()),
-            pack_qty: parseFloat(r.pack_qty.toString()),
-            pack_size: parseFloat(r.pack_size.toString()),
+            // the bundle columns are NULL on older rows
+            pprice: parseFloat(r.price || 0),
+            price: parseFloat(r.price || 0),
+            unpack_qty: parseFloat(r.unpack_qty || 0),
+            pack_qty: parseFloat(r.pack_qty || 0),
+            pack_size: parseFloat(r.pack_size || 0),
             maxQty: r.quantity.toString() || "1",
-            discount_value: parseInt(r.discount_value || r.discount),
+            discount_value: parseInt(r.discount_value || r.discount) || 0,
             discount_type: parseInt(r.discount_type) || 2,
             full_name: r.product_title,
             select: false,
@@ -301,10 +311,16 @@ echo mainFooter();
         $scope.list = [];
         $scope.priceList = [];
         $scope.customerData = {};
+        $scope.grossTotal = 0;
+        $scope.itemsDiscount = 0;
         $scope.subTotal = 0;
         $scope.grandTotal = 0;
         $scope.givenDiscount = parseFloat($scope?.order?.order?.discount || 0);
         $scope.payment_amount = parseFloat($scope?.order?.order?.paid || 0);
+        // Pay Amount follows the Grand Total only while the return is fully paid. A saved
+        // return that was on credit or part paid keeps its amount, as does a typed one.
+        $scope.payFollowsTotal = !$scope.returnOrder ||
+            $scope.payment_amount === parseFloat($scope.order?.order?.amount || 0) - $scope.givenDiscount;
         $scope.discount = 0;
         $scope.payment_mode = '1';
         $scope.supplier = null;
@@ -341,6 +357,9 @@ echo mainFooter();
             $scope.priceList = [];
             $scope.items = [];
             $scope.customerData = {};
+            $scope.payFollowsTotal = true;
+            $scope.grossTotal = 0;
+            $scope.itemsDiscount = 0;
             $scope.subTotal = 0;
             $scope.grandTotal = 0;
             $scope.discount = 0;
@@ -566,6 +585,7 @@ echo mainFooter();
 
         $scope.calcBalanc = (a) => {
             $scope.payment_amount = a;
+            $scope.payFollowsTotal = a === $scope.grandTotal;
         }
 
         $scope.checkout = function(flag) {
@@ -623,7 +643,7 @@ echo mainFooter();
                     $http.get(`<?php echo SITE_URL; ?>api/sync-product.php?product_ids=${ids.join(',')}`);
                     window.open("<?php echo SITE_URL; ?>print/return.php?&detail=true&largeView=large&id=" + response.data.order.id, "", "width=600,height=900");
                     $scope.items = $scope.list = [];
-                    $scope.subTotal = $scope.discount = $scope.grandTotal = $scope.payment_amount = 0;
+                    $scope.grossTotal = $scope.itemsDiscount = $scope.subTotal = $scope.discount = $scope.grandTotal = $scope.payment_amount = 0;
                     // clear before the reload below, or the return that was just saved
                     // would be restored as a fresh draft
                     $window.sessionStorage.removeItem(RETURN_DRAFT_KEY);
@@ -634,6 +654,7 @@ echo mainFooter();
 
         $scope.calculateSum = () => {
             let subtotal = 0;
+            let gross = 0;
             // $scope.discount = 0;
             $scope.items.map((product) => {
                 if (product.pack_qty && $scope.show_bundle) {
@@ -645,8 +666,9 @@ echo mainFooter();
                     product.pack_qty = 0;
                     product.pack_size = 0;
                 }
+                gross += (product.price || 0) * (qty || 0);
                 if (product.discount_type == 2) {
-                    product.discount = product.discount_value
+                    product.discount = product.discount_value || 0;
                     subtotal += ((product.price - product.discount) * qty);
                 } else {
                     const price = parseFloat(product.price);
@@ -662,15 +684,23 @@ echo mainFooter();
                 // subtotal += (product.price * product.qty);
                 // $scope.discount += (product.discount * product.qty);
             })
+            $scope.grossTotal = gross;
+            $scope.itemsDiscount = gross - subtotal;
             $scope.subTotal = subtotal;
             $scope.grandTotal = $scope.subTotal - $scope.discount - $scope.givenDiscount;
-            $scope.payment_amount = $scope.grandTotal;
+            if ($scope.payFollowsTotal) {
+                $scope.payment_amount = $scope.grandTotal;
+            }
             try {
                 $window.sessionStorage.setItem(RETURN_DRAFT_KEY, JSON.stringify($scope.items));
             } catch (e) {
                 // a full or disabled store must not take the totals down with it
             }
         }
+
+        // Show the totals straight away: otherwise they wait on the customer and balance
+        // requests, and stay at 0 if either of those fails.
+        $scope.calculateSum();
 
         $('body').on('keydown', 'input', function(e) {
             if (e.key === "Enter") {

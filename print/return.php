@@ -494,7 +494,7 @@ if ($largeView) {
                         </tr>
                         <tr class="no-border">
                             <td class="text-right ref" colspan="5">Net Total</td>
-                            <th class="text-right ref"><?php echo abs(($price - $order['order']['discount'])); ?></th>
+                            <th class="text-right ref"><?php echo abs($price); ?></th>
                         </tr>
                         <?php if (!empty($order['order']['payment_amount'])) { ?>
 
