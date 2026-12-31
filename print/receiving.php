@@ -247,7 +247,7 @@ $qty = 0; ?>
                             <?php if ($layout->show('party')) { ?><td width="140" class="text-left"><?php echo $configs['label']; ?>:</td>
                             <th><?php echo $userEntry['title']; ?></th><?php } else { ?><th></th><?php } ?>
                             <?php if ($layout->show('date')) { ?><td width="120" class="text-right">Date Time</td>
-                            <td width="160" class="text-right"><?php echo dbDateToClient($userEntry['datetime']); ?></td><?php } ?>
+                            <td width="160" class="text-right"><?php echo !empty($userEntry['entry_time']) ? dbDateToClient('@' . $userEntry['entry_time']) : ''; ?></td><?php } ?>
                         </tr>
                     </table>
 <?php echo $layout->text('header_text'); ?>
