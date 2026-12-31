@@ -10,6 +10,7 @@ if (empty($id)) {
 }
 $details = !empty($_GET['detail']) && $_GET['detail'] == 'true' ? true : false;
 $largeView = !empty($_GET['largeView']) && $_GET['largeView'] == 'large' ? true : false;
+$layout = PrintSettings::load($largeView ? 'sale_large' : 'sale_small', $shop['id']);
 $ordersObj = new Orders();
 $order = $ordersObj->getOrder($id, true);
 $customers = new DoubleEntry();
@@ -208,31 +209,32 @@ if ($largeView) {
                         <table class="table head text-left" style="width: 100%; margin: 0" cellspading="0" cellspacing="0">
                             <tr>
                                 <td class="text-left" width="250">
-                                    <h3>
+                                    <?php if ($layout->show('shop_name')) { ?><h3>
                                         <div><?php echo strtoupper($shop['full_name']); ?>
-                                    </h3>
-                                    <p class="mt-0 mb-0"><?php echo $shop['location']; ?>, <?php echo $shop['city']; ?> <br>
-                                        <strong><?php echo implode(", ", $result); ?></strong>
+                                    </h3><?php } ?>
+                                    <p class="mt-0 mb-0"><?php if ($layout->show('address')) { ?><?php echo $shop['location']; ?>, <?php echo $shop['city']; ?> <br><?php } ?>
+                                        <?php if ($layout->show('phones')) { ?><strong><?php echo implode(", ", $result); ?></strong><?php } ?>
                                     </p>
                                     <div>
                                 </td>
                                 <td>
-                                    <h2 style="margin: 0 0 5px"><?php echo $cashInvoice; ?></h2>
-                                    <span style="font-weight: bold; font-size: 14px;">Bill Ref. <?php echo $shop['invoice_prefix'] . $order['order']['order_custom_id']; ?></span>
+                                    <?php if ($layout->show('title')) { ?><h2 style="margin: 0 0 5px"><?php echo $layout->title($cashInvoice); ?></h2><?php } ?>
+                                    <?php if ($layout->show('ref')) { ?><span style="font-weight: bold; font-size: 14px;">Bill Ref. <?php echo $shop['invoice_prefix'] . $order['order']['order_custom_id']; ?></span><?php } ?>
                                 </td>
                                 <td class="text-right" width="250">
-                                    <img width="120" height="60" style="vertical-align: middle; filter: grayscale(100%);" src="<?php echo $siteUrl; ?>assets/clients/<?php echo $shop['image']; ?>" />
+                                    <?php if ($layout->show('logo')) { ?><img width="120" height="60" style="vertical-align: middle; filter: grayscale(100%);" src="<?php echo $siteUrl; ?>assets/clients/<?php echo $shop['image']; ?>" /><?php } ?>
                                 </td>
                             </tr>
                         </table>
                         <table class="table" style="width: 100%; margin: 0;" cellspading="0" cellspacing="0">
                             <tr>
-                                <td width="60" class="text-left">Name:</td>
-                                <th><?php echo !empty($order['order']['customer_name']) ? $order['order']['customer_name'] : $foodpanda['full_name']; ?></th>
-                                <td width="120" class="text-right">Date Time</td>
-                                <td width="160" class="text-right"><?php echo dbDateToClient($order['order']['created_at']); ?></td>
+                                <?php if ($layout->show('party')) { ?><td width="60" class="text-left">Name:</td>
+                                <th><?php echo !empty($order['order']['customer_name']) ? $order['order']['customer_name'] : $foodpanda['full_name']; ?></th><?php } else { ?><th></th><?php } ?>
+                                <?php if ($layout->show('date')) { ?><td width="120" class="text-right">Date Time</td>
+                                <td width="160" class="text-right"><?php echo dbDateToClient($order['order']['created_at']); ?></td><?php } ?>
                             </tr>
                         </table>
+<?php echo $layout->text('header_text'); ?>
                     </th>
                 </tr>
             </thead>
@@ -242,115 +244,100 @@ if ($largeView) {
                         <table class="recipt-table" width="100%" cellpadding="0" cellspacing="0">
                             <thead>
                                 <tr>
-                                    <th width="30" class="text-left thead">Sr.#</th>
-                                    <th width="40" class="text-left thead">Code</th>
-                                    <th class="text-left thead">Item</th>
-                                    <th width="40" class="thead">Qty</th>
-                                    <th width="50" class="thead">U. Price</th>
-                                    <th width="50" class="thead">D. %</th>
-                                    <th width="50" class="thead">D. Price</th>
-                                    <th class="text-right thead" width="50">Total</th>
+                                    <?php if ($layout->show('col_sr')) { ?><th width="30" class="text-left thead">Sr.#</th><?php } ?>
+                                    <?php if ($layout->show('col_code')) { ?><th width="40" class="text-left thead">Code</th><?php } ?>
+                                    <th class="text-left thead"<?php echo $layout->itemSpan(); ?>>Item</th>
+                                    <?php if ($layout->show('col_qty')) { ?><th width="40" class="thead">Qty</th><?php } ?>
+                                    <?php if ($layout->show('col_price')) { ?><th width="50" class="thead">U. Price</th><?php } ?>
+                                    <?php if ($layout->show('col_dpercent')) { ?><th width="50" class="thead">D. %</th><?php } ?>
+                                    <?php if ($layout->show('col_dprice')) { ?><th width="50" class="thead">D. Price</th><?php } ?>
+                                    <?php if ($layout->show('col_total')) { ?><th width="50" class="text-right thead">Total</th><?php } ?>
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php
-                                // print_r($order['order_items']);
-                                // exit;
-                                $counter = 1;
-                                foreach ($order['order_items'] as $key => $item) {
-                                    if ($item['product_type'] != 5) {
-                                ?>
-                                        <tr>
-                                            <td class="text-left"><?php echo $key + 1; ?></td>
-                                            <td class="text-left" style="padding: 0 6px"><?php echo $item['product_id']; ?></td>
-                                            <td class="text-left">
-                                                <?php echo $item['product_title']; ?>
-                                                <span style="float: right;"><?php echo !empty($item['pack_qty']) ? '<strong>Bundles: ' . $item['pack_qty'] . 'x' . $item['pack_size'] . (!empty($item['unpack_qty']) ? '+' . $item['unpack_qty'] : '') . '</strong>' : null; ?></span>
-                                            </td>
-                                            <td class="text-right"><?php echo abs(($item['quantity'])); ?></td>
-                                            <td class="text-right"><?php echo number_format(round(($item['price']), 2)); ?></td>
-                                            <td class="text-right"><?php echo round(($item['discount'] / $item['price']) * 100, 2) . '%'; ?></td>
-                                            <td class="text-right"><?php echo number_format(round(($item['price'] - $item['discount']), 2)); ?></td>
-                                            <td class="text-right"><?php
-                                                                    $aprice += $item['quantity'] * ($item['price']);
-                                                                    $distTotal += $item['quantity'] * ($item['discount']);
-                                                                    $qty += $item['quantity'];
-                                                                    echo number_format(round(($item['quantity'] * ($item['price'] - $item['discount'])), 2)); ?></td>
-                                        </tr>
-                                        <?php if (!empty($item['description'])) { ?>
-                                            <tr>
-                                                <th colspan="2">--</th>
-                                                <td colspan="6" style="text-align: left"><?php echo $item['description']; ?></td>
-                                            </tr>
-                                        <?php } ?>
-                                <?php $counter++;
+                                <?php foreach ($order['order_items'] as $key => $item) {
+                                    if ($item['product_type'] == 5) {
+                                        continue;
                                     }
-                                } ?>
-                                <tr class="no-border">
-                                    <td valign="top" style="border: 0" class="text-right" colspan="3">Total Quantity</td>
-                                    <td valign="top" style="border: 0" class="text-right"><strong><?php echo abs(($qty)); ?></strong></td>
-                                    <td class="text-right ref" style="border: 0" colspan="3">Invoice Total</td>
-                                    <th class="text-right ref"><?php echo number_format(abs(($aprice))); ?></th>
-                                </tr>
-                                <tr class="no-border">
-                                    <th rowspan="2" style="border: 0; padding: 0" valign="middle" colspan="5">
-                                        <table class="table" style="border-collapse: collapse; margin: 0">
-                                            <tr>
-                                                <td style="border: 0; font-weight: 600;"><?php echo !empty($shop['sale_terms_lg']) ? 'Note: ' . $shop['sale_terms_lg'] : null; ?></td>
-                                                <?php if (empty($foodpanda['is_default'])) { ?>
-                                                    <td width="120">Current Balance:</td>
-                                                    <th width="60" style="text-align: right"><?php echo number_format(abs(($currentBalance))); ?></th>
-                                                <?php } ?>
-                                            </tr>
-                                        </table>
-                                    </th>
-                                    <td class="text-right ref" style="border: 0" colspan="2">Additional Discount</td>
-                                    <th class="text-right ref"><?php echo number_format(abs(($order['order']['discount']))); ?></th>
-                                </tr>
-                                <tr class="no-border">
-                                    <td class="text-right ref" style="border: 0" colspan="2">Total Discount</td>
-                                    <th class="text-right ref"><?php echo number_format(abs(($order['order']['discount'] + $distTotal))); ?></th>
-                                </tr>
-                                <?php
-                                foreach ($order['order_items'] as $key => $item) {
-                                    if ($item['product_type'] == 5) { ?>
-                                        <tr class="no-border">
-                                            <td colspan="5" style="border: 0; font-weight: 600; text-align: right"></td>
-                                            <td class="text-right ref" style="border: 0" colspan="2"><?php echo $item['product_title']; ?></td>
-                                            <th class="text-right ref"><?php echo number_format(abs(($item['price']))); ?></th>
+                                    // Summed here, not inside a cell: totals must not depend on which columns are shown.
+                                    $aprice += $item['quantity'] * $item['price'];
+                                    $distTotal += $item['quantity'] * $item['discount'];
+                                    $qty += $item['quantity'];
+                                ?>
+                                    <tr>
+                                        <?php if ($layout->show('col_sr')) { ?><td class="text-left"><?php echo $key + 1; ?></td><?php } ?>
+                                        <?php if ($layout->show('col_code')) { ?><td class="text-left" style="padding: 0 6px"><?php echo $item['product_id']; ?></td><?php } ?>
+                                        <td class="text-left"<?php echo $layout->itemSpan(); ?>>
+                                            <?php echo $item['product_title']; ?>
+                                            <?php if ($layout->show('bundles')) { ?><span style="float: right;"><?php echo !empty($item['pack_qty']) ? '<strong>Bundles: ' . $item['pack_qty'] . 'x' . $item['pack_size'] . (!empty($item['unpack_qty']) ? '+' . $item['unpack_qty'] : '') . '</strong>' : null; ?></span><?php } ?>
+                                        </td>
+                                        <?php if ($layout->show('col_qty')) { ?><td class="text-right"><?php echo abs($item['quantity']); ?></td><?php } ?>
+                                        <?php if ($layout->show('col_price')) { ?><td class="text-right"><?php echo number_format(round(($item['price']), 2)); ?></td><?php } ?>
+                                        <?php if ($layout->show('col_dpercent')) { ?><td class="text-right"><?php echo round(($item['discount'] / $item['price']) * 100, 2) . '%'; ?></td><?php } ?>
+                                        <?php if ($layout->show('col_dprice')) { ?><td class="text-right"><?php echo number_format(round(($item['price'] - $item['discount']), 2)); ?></td><?php } ?>
+                                        <?php if ($layout->show('col_total')) { ?><td class="text-right"><?php echo number_format(round(($item['quantity'] * ($item['price'] - $item['discount'])), 2)); ?></td><?php } ?>
+                                    </tr>
+                                    <?php if (!empty($item['description']) && $layout->show('item_note')) { ?>
+                                        <tr>
+                                            <th colspan="2">--</th>
+                                            <td colspan="6" style="text-align: left"><?php echo $item['description']; ?></td>
                                         </tr>
-                                <?php }
-                                } ?>
+                                    <?php } ?>
+                                <?php } ?>
+                                <?php
+                                echo $layout->quantityRow(abs($qty), number_format(abs($aprice)), 8);
 
-                                <tr class="no-border">
-                                    <td colspan="5" style="border: 0; font-weight: 600; text-align: right">Net in words: <?php echo convertNumberToWord($net); ?></td>
-                                    <td class="text-right ref" style="border: 0" colspan="2">Net Invoice</td>
-                                    <th class="text-right ref"><?php echo number_format(abs($net)); ?></th>
-                                </tr>
-                                <tr class="no-border">
-                                    <th rowspan="3" style="border: 0; vertical-align: top" colspan="4" class="text-right">
+                                $currentHtml = '';
+                                if ($layout->show('tot_current') && empty($foodpanda['is_default'])) {
+                                    $currentHtml = '<td width="120">Current Balance:</td><th width="60" style="text-align: right">' . number_format(abs($currentBalance)) . '</th>';
+                                }
+                                $terms = $layout->show('terms') && !empty($shop['sale_terms_lg']) ? 'Note: ' . $shop['sale_terms_lg'] : '';
+                                $left = '';
+                                if ($terms !== '' || $currentHtml !== '') {
+                                    $left = '<table class="table" style="border-collapse: collapse; margin: 0"><tr><td style="border: 0; font-weight: 600;">' . $terms . '</td>' . $currentHtml . '</tr></table>';
+                                }
+                                $rows = [];
+                                if ($layout->show('tot_add_discount')) {
+                                    $rows[] = ['Additional Discount', number_format(abs($order['order']['discount']))];
+                                }
+                                if ($layout->show('tot_discount')) {
+                                    $rows[] = ['Total Discount', number_format(abs($order['order']['discount'] + $distTotal))];
+                                }
+                                echo $layout->totals($left, 5, $rows, 8, 'style="border: 0; padding: 0" valign="middle"', 'th');
 
-                                    </th>
+                                $rows = [];
+                                foreach ($order['order_items'] as $item) {
+                                    if ($item['product_type'] == 5) {
+                                        $rows[] = [$item['product_title'], number_format(abs($item['price']))];
+                                    }
+                                }
+                                echo $layout->totals('', 5, $rows, 8);
 
-                                </tr>
+                                $words = $layout->show('tot_words') ? 'Net in words: ' . convertNumberToWord($net) : '';
+                                $rows = $layout->show('tot_net') ? [['Net Invoice', number_format(abs($net))]] : [];
+                                echo $layout->totals($words, 5, $rows, 8, 'style="border: 0; font-weight: 600; text-align: right"');
 
-                                <tr class="no-border">
-                                    <th class="text-right ref" style="border: 0" colspan="3">Amount Paid</th>
-                                    <th class="text-right ref"><?php echo number_format(abs(($order['order']['paid_amount']))); ?></th>
-                                </tr>
-                                <tr class="no-border">
-                                    <td class="text-right ref" style="border: 0" colspan="3">Balance</td>
-                                    <th class="text-right ref"><?php echo number_format(abs(($balance))); ?></th>
-                                </tr>
-                                </tfoot>
+                                $rows = [];
+                                if ($layout->show('tot_paid')) {
+                                    $rows[] = ['Amount Paid', number_format(abs($order['order']['paid_amount'])), 'th'];
+                                }
+                                if ($layout->show('tot_balance')) {
+                                    $rows[] = ['Balance', number_format(abs($balance))];
+                                }
+                                echo $layout->totals('', 4, $rows, 8);
+                                ?>
+                            </tbody>
                         </table>
                     </td>
                 </tr>
             </tbody>
         </table>
-        <footer>
+        <?php echo $layout->text('footer_text'); ?>
+<?php if ($layout->show('credit')) { ?>
+<footer>
             Powered by: Zia ur Rehman Ph.# <strong>03245120412</strong>
         </footer>
+<?php } ?>
     </div>
 <?php
 } else {
@@ -460,27 +447,28 @@ if ($largeView) {
     <div class="recipt">
         <div class="head">
             <div style="display: flex; text-align: left;">
-                <img width="60" height="60" style="vertical-align: middle; margin-right: 5px; filter: grayscale(100%);" src="<?php echo $siteUrl . "assets/clients/" . $shop['image']; ?>" />
+                <?php if ($layout->show('logo')) { ?><img width="60" height="60" style="vertical-align: middle; margin-right: 5px; filter: grayscale(100%);" src="<?php echo $siteUrl . "assets/clients/" . $shop['image']; ?>" /><?php } ?>
                 <div>
-                    <h3><?php echo strtoupper($shop['full_name']); ?></h3>
-                    <p class="mt-0 mb-0"><?php echo $shop['location']; ?>, <?php echo $shop['city']; ?> <br>
-                        <strong><small><?php echo implode(", ", $result); ?></small></strong>
+                    <?php if ($layout->show('shop_name')) { ?><h3><?php echo strtoupper($shop['full_name']); ?></h3><?php } ?>
+                    <p class="mt-0 mb-0"><?php if ($layout->show('address')) { ?><?php echo $shop['location']; ?>, <?php echo $shop['city']; ?> <br><?php } ?>
+                        <?php if ($layout->show('phones')) { ?><strong><small><?php echo implode(", ", $result); ?></small></strong><?php } ?>
                     </p>
                 </div>
             </div>
-            <span class="pull-left ref"><strong><?php echo !empty($order['order']['customer_name']) ? $order['order']['customer_name'] : $foodpanda['full_name']; ?></strong></span>
+            <?php if ($layout->show('party')) { ?><span class="pull-left ref"><strong><?php echo !empty($order['order']['customer_name']) ? $order['order']['customer_name'] : $foodpanda['full_name']; ?></strong></span><?php } ?>
             <div style="clear: both;"></div>
-            <span class="pull-left ref">Ref. <strong><?php echo $shop['invoice_prefix'] . $order['order']['order_custom_id']; ?></strong></span>
-            <span class="pull-right date"><?php echo dbDateToClient($order['order']['created_at']); ?></span>
+            <?php if ($layout->show('ref')) { ?><span class="pull-left ref">Ref. <strong><?php echo $shop['invoice_prefix'] . $order['order']['order_custom_id']; ?></strong></span><?php } ?>
+            <?php if ($layout->show('date')) { ?><span class="pull-right date"><?php echo dbDateToClient($order['order']['created_at']); ?></span><?php } ?>
+<?php if ($layout->text('header_text')) { echo '<div style="clear: both;"></div>' . $layout->text('header_text'); } ?>
             <table width="100%" cellpadding="0" cellspacing="0">
                 <thead>
                     <tr>
-                        <th class="text-left thead"></th>
-                        <th width="45" class="thead">Price</th>
-                        <th width="45" class="thead">D.Price</th>
-                        <th width="20" class="thead">Qty</th>
-                        <th class="text-right thead" width="45">Total</th>
-                        <th class="text-right thead" width="45">D.Total</th>
+                        <th class="text-left thead"<?php echo $layout->itemSpan(); ?>></th>
+                        <?php if ($layout->show('col_price')) { ?><th width="45" class="thead">Price</th><?php } ?>
+                        <?php if ($layout->show('col_dprice')) { ?><th width="45" class="thead">D.Price</th><?php } ?>
+                        <?php if ($layout->show('col_qty')) { ?><th width="20" class="thead">Qty</th><?php } ?>
+                        <?php if ($layout->show('col_total')) { ?><th class="text-right thead" width="45">Total</th><?php } ?>
+                        <?php if ($layout->show('col_dtotal')) { ?><th class="text-right thead" width="45">D.Total</th><?php } ?>
                     </tr>
                 </thead>
                 <tbody>
@@ -503,47 +491,45 @@ if ($largeView) {
                                 <td class="text-left" colspan="6" style="font-size: 10px"><strong style="font-weight: 700"><?php echo $item['product_id']; ?></strong> | <?php echo !empty($item['description']) ? $item['description'] : $item['product_title']; ?></td>
                             </tr>
                             <tr style="font-weight: bold">
-                                <td class="text-left"></td>
-                                <td style="padding: 0 3px"><?php echo abs($item['price']); ?></td>
-                                <td style="padding: 0 3px"><?php echo abs($item['price'] - $item['discount']); ?></td>
-                                <td style="padding: 0 3px"><?php echo abs($item['quantity']); ?></td>
-                                <td style="padding: 0 3px" class="text-right"><?php echo abs(($item['quantity'] * ($item['price']))); ?></td>
-                                <td style="padding: 0 3px" class="text-right"><?php echo abs(($item['quantity'] * ($item['price'] - $item['discount']))); ?></td>
+                                <td class="text-left"<?php echo $layout->itemSpan(); ?>></td>
+                                <?php if ($layout->show('col_price')) { ?><td style="padding: 0 3px"><?php echo abs($item['price']); ?></td><?php } ?>
+                                <?php if ($layout->show('col_dprice')) { ?><td style="padding: 0 3px"><?php echo abs($item['price'] - $item['discount']); ?></td><?php } ?>
+                                <?php if ($layout->show('col_qty')) { ?><td style="padding: 0 3px"><?php echo abs($item['quantity']); ?></td><?php } ?>
+                                <?php if ($layout->show('col_total')) { ?><td style="padding: 0 3px" class="text-right"><?php echo abs(($item['quantity'] * ($item['price']))); ?></td><?php } ?>
+                                <?php if ($layout->show('col_dtotal')) { ?><td style="padding: 0 3px" class="text-right"><?php echo abs(($item['quantity'] * ($item['price'] - $item['discount']))); ?></td><?php } ?>
                             </tr>
                     <?php }
                     } ?>
-                    <tr class="no-border">
-                        <td class="text-left" rowspan="5" colspan="3" valign="bottom" style="font-size: 10px; font-weight: bold; padding: 10px"><?php echo !empty($shop['sale_terms']) ? 'Note: ' . $shop['sale_terms'] : null; ?></td>
-                        <td class="text-right ref" colspan="2">Gross Total</td>
-                        <td class="text-right ref"><?php echo abs(($aprice)); ?></td>
-                    </tr>
-                    <tr class="no-border">
-                        <th class="text-right ref" colspan="2">Disc</th>
-                        <th class="text-right ref"><?php echo abs(($totalDist)); ?></th>
-                    </tr>
                     <?php
+                    $rows = [];
+                    if ($layout->show('tot_invoice')) {
+                        $rows[] = ['Gross Total', abs($aprice)];
+                    }
+                    if ($layout->show('tot_discount')) {
+                        $rows[] = ['Disc', abs($totalDist), 'th'];
+                    }
                     foreach ($order['order_items'] as $item) {
-                        if ($item['product_type'] == 5) { ?>
-                            <tr class="no-border">
-                                <td class="text-right ref" colspan="2"><?php echo $item['full_name']; ?></td>
-                                <th class="text-right ref"><?php echo number_format(abs(($item['price']))); ?></th>
-                            </tr>
-                    <?php }
-                    } ?>
-
-                    <tr class="no-border">
-                        <td class="text-right ref" colspan="2">Deposit</td>
-                        <th class="text-right ref"><?php echo abs(($order['order']['paid_amount'])); ?></th>
-                    </tr>
-                    <tr class="no-border">
-                        <td class="text-right ref" colspan="2">Balance</td>
-                        <th class="text-right ref"><?php echo abs(($balance)); ?></th>
-                    </tr>
-                    </tfoot>
+                        if ($item['product_type'] == 5) {
+                            $rows[] = [$item['product_title'], number_format(abs($item['price']))];
+                        }
+                    }
+                    if ($layout->show('tot_paid')) {
+                        $rows[] = ['Deposit', abs($order['order']['paid_amount'])];
+                    }
+                    if ($layout->show('tot_balance')) {
+                        $rows[] = ['Balance', abs($balance)];
+                    }
+                    $terms = $layout->show('terms') && !empty($shop['sale_terms']) ? 'Note: ' . $shop['sale_terms'] : '';
+                    echo $layout->totals($terms, 3, $rows, 6, 'valign="bottom" class="text-left" style="font-size: 10px; font-weight: bold; padding: 10px"');
+                    ?>
+                </tbody>
             </table>
-            <footer style="font-size: 10px; padding-top: 10px">
+            <?php echo $layout->text('footer_text'); ?>
+<?php if ($layout->show('credit')) { ?>
+<footer style="font-size: 10px; padding-top: 10px">
                 Software Developed by: <strong>Zia ur Rehman</strong> <br /> Ph.# <strong>0324 5120412</strong>
             </footer>
+<?php } ?>
         </div>
     <?php } ?>
     <?php if (!$details) { ?>

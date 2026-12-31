@@ -2,6 +2,7 @@
 session_start();
 include_once dirname(__FILE__) . '/../../include/settings.php';
 $dentry = new DoubleEntry();
+$layout = PrintSettings::load('ledger_party', $shop['id']);
 $user = [];
 $type = 's';
 if ($_GET['t'] == 'c') {
@@ -47,26 +48,26 @@ mainHeader();
         </div>
         <div class="col-sm-4 form-group">
             <table class="table table-sm table-striped">
-                <tr>
+                <?php if ($layout->show('tot_opening')) { ?><tr>
                     <td>Openining Balance:</td>
                     <td style="font-weight: bold; font-size: 1.3em" width="140"><?php echo number_format($user['account']['opening_balance'], 0); ?><br /></td>
-                </tr>
+                </tr><?php } ?>
                 <tr>
                     <td>Total Invoices:</td>
                     <td style="font-weight: bold; font-size: 1.3em"><?php echo $summery['total']; ?><br /></td>
                 </tr>
-                <tr>
+                <?php if ($layout->show('tot_amount')) { ?><tr>
                     <td>Total Amount:</td>
                     <td style="font-weight: bold; font-size: 1.3em"><?php echo number_format($amount, 0); ?><br /></td>
-                </tr>
-                <tr>
+                </tr><?php } ?>
+                <?php if ($layout->show('tot_paid')) { ?><tr>
                     <td>Total Paid:</td>
                     <td style="font-weight: bold; font-size: 1.3em"><?php echo number_format($paid, 0); ?><br /></td>
-                </tr>
-                <tr>
+                </tr><?php } ?>
+                <?php if ($layout->show('tot_closing')) { ?><tr>
                     <td>Closing Balance:</td>
                     <td style="font-weight: bold; font-size: 1.3em"><?php echo number_format($balance, 0); ?></td>
-                </tr>
+                </tr><?php } ?>
             </table>
         </div>
     </div>
@@ -75,35 +76,35 @@ mainHeader();
         <table width="100%" class="table table-striped">
             <thead style="position: sticky; top: 0">
                 <tr>
-                    <th>T.ID</th>
-                    <th>Date</th>
-                    <th>Order ID</th>
-                    <th>Ref.#</th>
+                    <?php if ($layout->show('col_tid')) { ?><th>T.ID</th><?php } ?>
+                    <?php if ($layout->show('col_date')) { ?><th>Date</th><?php } ?>
+                    <?php if ($layout->show('col_order')) { ?><th>Order ID</th><?php } ?>
+                    <?php if ($layout->show('col_ref')) { ?><th>Ref.#</th><?php } ?>
                     <th>Description</th>
-                    <th>Entry Type</th>
-                    <th>Debit</th>
-                    <th>Credit</th>
-                    <th>Running Balance</th>
+                    <?php if ($layout->show('col_type')) { ?><th>Entry Type</th><?php } ?>
+                    <?php if ($layout->show('col_debit')) { ?><th>Debit</th><?php } ?>
+                    <?php if ($layout->show('col_credit')) { ?><th>Credit</th><?php } ?>
+                    <?php if ($layout->show('col_balance')) { ?><th>Running Balance</th><?php } ?>
                     <th></th>
                 </tr>
             </thead>
             <tbody>
                 <tr ng-repeat="row in rows">
-                    <td>{{row.transaction_id}}</td>
-                    <td>{{row.transaction_date}}</td>
-                    <td>
+                    <?php if ($layout->show('col_tid')) { ?><td>{{row.transaction_id}}</td><?php } ?>
+                    <?php if ($layout->show('col_date')) { ?><td>{{row.transaction_date}}</td><?php } ?>
+                    <?php if ($layout->show('col_order')) { ?><td>
                         <a ng-if="row.order_ref" href="javascript:void(0)" ng-click="openRecipt(row.order_ref)">{{row.order_custom_id}}</a>
                         <a ng-if="row.supply_ref" href="javascript:void(0)" ng-click="openRecipt2(row.supply_ref)">{{row.supply_ref}}</a>
                         <a ng-if="row.return_ref" href="javascript:void(0)" ng-click="openRecipt3(row.return_ref)">{{row.return_ref}}</a>
                         <a ng-if="!row.order_ref && !row.supply_ref && !row.return_ref && row.transaction_id && 'DIRECT_RECEIVING' == row.transsaction_type" href="javascript:void(0)" ng-click="openRecipt4(row.transaction_id)">{{row.transaction_id}}</a>
                         <a ng-if="!row.order_ref && !row.supply_ref && !row.return_ref && row.transaction_id && ['CASH_DEPOSIT', 'CASH_WITHDRAWAL'].includes(row.transsaction_type)" href="javascript:void(0)" ng-click="openRecipt5(row.transaction_id)">{{row.transaction_id}}</a>
-                    </td>
-                    <td>{{row.reference}}</td>
+                    </td><?php } ?>
+                    <?php if ($layout->show('col_ref')) { ?><td>{{row.reference}}</td><?php } ?>
                     <td>{{row.v_description}}</td>
-                    <td>{{row.transsaction_type}}</td>
-                    <td style="text-align: right">{{row.debitAmount | number: 0}}</td>
-                    <td style="text-align: right">{{row.creditAmount | number: 0}}</td>
-                    <td style="text-align: right; font-weight: bold; font-size: 1.3em" ng-class="{'text-danger': row.balance < 0}">{{row.balance | number: 0}}</td>
+                    <?php if ($layout->show('col_type')) { ?><td>{{row.transsaction_type}}</td><?php } ?>
+                    <?php if ($layout->show('col_debit')) { ?><td style="text-align: right">{{row.debitAmount | number: 0}}</td><?php } ?>
+                    <?php if ($layout->show('col_credit')) { ?><td style="text-align: right">{{row.creditAmount | number: 0}}</td><?php } ?>
+                    <?php if ($layout->show('col_balance')) { ?><td style="text-align: right; font-weight: bold; font-size: 1.3em" ng-class="{'text-danger': row.balance < 0}">{{row.balance | number: 0}}</td><?php } ?>
                     <td>
                         <?php if ($userData['role'] === 'owner') { ?>
                             <a ng-if="['DIRECT_RECEIVING', 'DIRECT_PAYMENT', 'ROYALTY PAYMENT', 'ADJUSTMENT', 'EXPENSE'].includes(row.transsaction_type) " href="javascript:void(0)" class="btn btn-xs btn-primary" ng-click="addCustomer(row)"><span class="fa fa-pencil"></span></a>

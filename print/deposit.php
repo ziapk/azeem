@@ -8,6 +8,7 @@ if (empty($id)) {
 $siteUrl = 'https://azeem.reclinesolutions.com/';
 $details = !empty($_GET['detail']) && $_GET['detail'] == 'true' ? true : false;
 $largeView = !empty($_GET['largeView']) && $_GET['largeView'] == 'large' ? true : false;
+$layout = PrintSettings::load('deposit', $shop['id']);
 $customers = new Customers();
 $de = new DoubleEntry();
 $id = $_GET['id'];
@@ -226,30 +227,31 @@ $qty = 0; ?>
                             <td class="text-left" width="250">
 
                                 <div>
-                                    <h3><?php echo strtoupper($shop['full_name']); ?></h3>
-                                    <p class="mt-0 mb-0"><?php echo $shop['location']; ?>, <?php echo $shop['city']; ?> <br>
-                                        <strong><?php echo implode(", ", $result); ?></strong>
+                                    <?php if ($layout->show('shop_name')) { ?><h3><?php echo strtoupper($shop['full_name']); ?></h3><?php } ?>
+                                    <p class="mt-0 mb-0"><?php if ($layout->show('address')) { ?><?php echo $shop['location']; ?>, <?php echo $shop['city']; ?> <br><?php } ?>
+                                        <?php if ($layout->show('phones')) { ?><strong><?php echo implode(", ", $result); ?></strong><?php } ?>
                                     </p>
                                     <div>
 
                             </td>
                             <td>
-                                <h2 style="margin: 0 0 10px"><?php echo $configs['title']; ?></h2>
-                                <span style="font-weight: bold; font-size: 14px;">Bill Ref. <?php echo $_GET['id']; ?></span>
+                                <?php if ($layout->show('title')) { ?><h2 style="margin: 0 0 10px"><?php echo $layout->title($configs['title']); ?></h2><?php } ?>
+                                <?php if ($layout->show('ref')) { ?><span style="font-weight: bold; font-size: 14px;">Bill Ref. <?php echo $_GET['id']; ?></span><?php } ?>
                             </td>
                             <td class="text-right" width="250">
-                                <img width="120" height="60" style="vertical-align: middle; filter: grayscale(100%);" src="<?php echo $siteUrl; ?>assets/clients/<?php echo $shop['image']; ?>" />
+                                <?php if ($layout->show('logo')) { ?><img width="120" height="60" style="vertical-align: middle; filter: grayscale(100%);" src="<?php echo $siteUrl; ?>assets/clients/<?php echo $shop['image']; ?>" /><?php } ?>
                             </td>
                         </tr>
                     </table>
                     <table class="table" style="width: 100%; margin: 0" cellspading="0" cellspacing="0">
                         <tr>
-                            <td width="140" class="text-left"><?php echo $configs['label']; ?>:</td>
-                            <th><?php echo $userEntry['title']; ?></th>
-                            <td width="120" class="text-right">Date Time</td>
-                            <td width="160" class="text-right"><?php echo dbDateToClient($userEntry['datetime']); ?></td>
+                            <?php if ($layout->show('party')) { ?><td width="140" class="text-left"><?php echo $configs['label']; ?>:</td>
+                            <th><?php echo $userEntry['title']; ?></th><?php } else { ?><th></th><?php } ?>
+                            <?php if ($layout->show('date')) { ?><td width="120" class="text-right">Date Time</td>
+                            <td width="160" class="text-right"><?php echo dbDateToClient($userEntry['datetime']); ?></td><?php } ?>
                         </tr>
                     </table>
+<?php echo $layout->text('header_text'); ?>
                 </th>
             </tr>
         </thead>
@@ -259,29 +261,29 @@ $qty = 0; ?>
                     <table class="recipt-table" width="100%" cellpadding="0" cellspacing="0" cellspading="0" cellspacing="0">
                         <thead>
                             <tr>
-                                <th width="40" class="text-left thead">Sr.#</th>
-                                <th class="text-left thead">Description</th>
-                                <th width="40" class="thead">MODE</th>
-                                <th width="40" class="thead">Amount</th>
+                                <?php if ($layout->show('col_sr')) { ?><th width="40" class="text-left thead">Sr.#</th><?php } ?>
+                                <th class="text-left thead"<?php echo $layout->itemSpan(); ?>>Description</th>
+                                <?php if ($layout->show('col_mode')) { ?><th width="40" class="thead">MODE</th><?php } ?>
+                                <?php if ($layout->show('col_total')) { ?><th width="40" class="thead">Amount</th><?php } ?>
                             </tr>
                         </thead>
                         <tbody>
                             <tr>
-                                <td class="text-left"><?php echo 1; ?></td>
-                                <td class="text-left" style="padding: 0 6px"><?php echo $userEntry['v_description']; ?></td>
-                                <td class="text-left"><?php echo $userEntry['pay_via']; ?></td>
-                                <td class="text-right" style="font-size: 20px;"><?php echo number_format(($userEntry['debitAmount'])); ?></td>
+                                <?php if ($layout->show('col_sr')) { ?><td class="text-left"><?php echo 1; ?></td><?php } ?>
+                                <td class="text-left" style="padding: 0 6px"<?php echo $layout->itemSpan(); ?>><?php echo $userEntry['v_description']; ?></td>
+                                <?php if ($layout->show('col_mode')) { ?><td class="text-left"><?php echo $userEntry['pay_via']; ?></td><?php } ?>
+                                <?php if ($layout->show('col_total')) { ?><td class="text-right" style="font-size: 20px;"><?php echo number_format(($userEntry['debitAmount'])); ?></td><?php } ?>
                             </tr>
-                            <tr class="no-border">
+                            <?php if ($layout->show('tot_words')) { ?><tr class="no-border">
                                 <th style="border: 0;" valign="middle" colspan="4" class="text-left">
                                     Net in words: <?php echo convertNumberToWord($userEntry['debitAmount']); ?>
                                 </th>
-                            </tr>
+                            </tr><?php } ?>
                             <tr>
                                 <th colspan="4" style="border: 0; height: 50px;">
                                     <table class="table" style="border-collapse: collapse; margin: 0 auto;">
                                         <tr>
-                                            <?php if (empty($foodpanda['is_default'])) { ?>
+                                            <?php if (empty($foodpanda['is_default']) && $layout->show('tot_current')) { ?>
                                                 <td width="120">Current Balance:</td>
                                                 <th width="60" style="text-align: right"><?php echo number_format(($currentBalance), 0); ?></th>
                                             <?php } ?>
@@ -289,7 +291,7 @@ $qty = 0; ?>
                                     </table>
                                 </th>
                             </tr>
-                            <tr>
+                            <?php if ($layout->show('signs')) { ?><tr>
                                 <th colspan="4" style="border: 0">
                                     <table border="0" class="table" width="100%" style="border-collapse: collapse; border: 0">
                                         <tr>
@@ -312,16 +314,19 @@ $qty = 0; ?>
                                         </tr>
                                     </table>
                                 </th>
-                            </tr>
-                            </tfoot>
+                            </tr><?php } ?>
+                            </tbody>
                     </table>
                 </td>
             </tr>
         </tbody>
     </table>
-    <footer>
+    <?php echo $layout->text('footer_text'); ?>
+<?php if ($layout->show('credit')) { ?>
+<footer>
         Powered by: Zia ur Rehman Ph.# <strong>03245120412</strong>
     </footer>
+<?php } ?>
 </div>
 <?php if (!$details) { ?>
     <script>
