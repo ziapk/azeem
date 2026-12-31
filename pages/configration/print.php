@@ -72,6 +72,10 @@ $previewFiles = [
 $previewUrl = '';
 if (isset($previewFiles[$docKey]) && $latestId = $printSettings->latestId($docKey, $shop['id'])) {
     $previewUrl = SITE_URL . 'print/' . $previewFiles[$docKey] . '?id=' . $latestId . '&detail=true' . (strpos($docKey, '_small') ? '' : '&largeView=large');
+} elseif ($doc['group'] == 'Ledgers' && $sample = $printSettings->sampleLedger($shop['id'])) {
+    $previewUrl = SITE_URL . ($docKey == 'ledger_party'
+        ? 'pages/chart-of-accounts/summeryDownload.php?preview=1&t=' . $sample['type'] . '&id=' . $sample['account_id']
+        : 'pages/reports/ledger.php?preview=1&type=' . $sample['type'] . '&account_id=' . $sample['account_id']);
 }
 
 function h($text)
@@ -158,12 +162,8 @@ echo mainHeader(['page' => 'print-settings', 'title' => 'Bill & Ledger Settings'
         </form>
         <div class="col-md-5">
             <?php if ($previewUrl) { ?>
-                <h5><strong>Preview</strong> <small>your latest document, with the saved settings</small></h5>
+                <h5><strong>Preview</strong> <small><?php echo $doc['group'] == 'Ledgers' ? 'a ledger from this shop' : 'your latest document'; ?>, with the saved settings</small></h5>
                 <iframe class="print-preview" src="<?php echo h($previewUrl); ?>"></iframe>
-            <?php } elseif ($docKey == 'ledger_party') { ?>
-                <p class="text-muted">To see the result, open any customer or supplier and click <strong>Ledger</strong>.</p>
-            <?php } elseif ($docKey == 'ledger_report') { ?>
-                <p class="text-muted">To see the result, open <strong>Reports &rarr; Account Ledger</strong>.</p>
             <?php } else { ?>
                 <p class="text-muted">No document of this type in this shop yet, so there is nothing to preview.</p>
             <?php } ?>

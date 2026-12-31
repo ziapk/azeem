@@ -4,12 +4,21 @@ include_once dirname(__FILE__) . '/../../../portal/mpdf/mpdf.php';
 $doubleEntry = new DoubleEntry();
 $layout = PrintSettings::load('ledger_report', $shop['id']);
 
+// Settings page preview: same content as the PDF, first entries only.
+$preview = !empty($_GET['preview']);
+if ($preview) {
+    $_POST = ['account_id' => (int) $_GET['account_id'], 'type' => $_GET['type'] == 's' ? 's' : 'c'];
+}
+
 $params = array();
 $from = $_POST['from'];
 $to = $_POST['to'];
 $account_id = $_POST['account_id'];
 $_POST['user'] = $_SESSION['user'];
 $entries = $doubleEntry->getLedgerByAccount($_POST);
+if ($preview) {
+    $entries['rows'] = array_slice($entries['rows'], 0, 50);
+}
 
 $totals = ['credit' => 0, 'debit' => 0];
 foreach ($entries['rows'] as $key => $value) {
@@ -162,6 +171,10 @@ $html = ob_get_contents();
 ob_clean();
 
 $footer = $layout->show('print_date') ? 'Today: ' . date('d-m-Y h:i:s') : '';
+if ($preview) {
+    echo PrintSettings::previewPage($header, $html, $footer);
+    exit;
+}
 $mpdf = new mPDF('c', 'A4', null, 10, 10, 10, 35 + 5 * $layout->textLines('header_text'));
 $mpdf->setHeader($header);
 $mpdf->setFooter($footer);

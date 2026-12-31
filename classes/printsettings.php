@@ -223,6 +223,43 @@ class PrintSettings extends Connection
             return 0;
         }
     }
+
+    /**
+     * A customer / supplier account of this shop to preview the ledgers with:
+     * ['type' => 'c'|'s', 'account_id' => id], or null when no account has entries.
+     * Prefers a named party with a readable number of entries, most recent first.
+     */
+    public function sampleLedger($shopId)
+    {
+        $stmt = "SELECT p.type, p.account_id FROM (
+                SELECT 'c' AS type, account_id, is_default FROM customers WHERE shopId=:shop_c AND account_id > 0
+                UNION ALL
+                SELECT 's' AS type, account_id, 0 AS is_default FROM suppliers WHERE shopId=:shop_s AND account_id > 0
+            ) AS p
+            JOIN (
+                SELECT account_id, COUNT(*) AS entries, MAX(transaction_id) AS last_id
+                FROM account_ledger_entries GROUP BY account_id
+            ) AS e ON e.account_id = p.account_id
+            JOIN account_transactions AS t ON t.id = e.last_id AND t.flag=1 AND t.shopId=:shop_t
+            ORDER BY p.is_default = 1, e.entries BETWEEN 5 AND 50 DESC, e.last_id DESC
+            LIMIT 1";
+        try {
+            $prepare = $this->connectionPool->getConnection()->prepare($stmt);
+            $prepare->execute([':shop_c' => (int) $shopId, ':shop_s' => (int) $shopId, ':shop_t' => (int) $shopId]);
+            $row = $prepare->fetch(PDO::FETCH_ASSOC);
+            return $row ? $row : null;
+        } catch (PDOException $e) {
+            return null;
+        }
+    }
+
+    /** The ledger PDF's header, body and footer as a plain page, for the preview. */
+    public static function previewPage($header, $html, $footer)
+    {
+        return '<!DOCTYPE html><meta charset="utf-8"><body style="padding: 10px; font-family: Arial, sans-serif; background: #fff; zoom: 0.65">'
+            . $header . $html . '<style>th { text-align: center }</style>'
+            . '<div style="border-top: 1px solid #ccc; margin-top: 20px; font-size: 11px; text-align: right">' . $footer . '</div></body>';
+    }
 }
 
 /** What the print templates ask: is this part on, what is the title, the texts. */

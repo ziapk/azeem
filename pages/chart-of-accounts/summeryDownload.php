@@ -24,6 +24,12 @@ if ($_GET['t'] == 'c') {
 $journel = $dentry->getLedgerByAccountForSummary(['account_id' => $_GET['id'], 'type' => $type, 'user' => $user['account']]);
 $summery = $journel['summery'];
 
+// Settings page preview: same content as the PDF, first entries only.
+$preview = !empty($_GET['preview']);
+if ($preview) {
+    $journel['rows'] = array_slice($journel['rows'], 0, 50);
+}
+
 $paid = $summery['paid'];
 $amount = $summery['due'];
 $balance = $summery['balance'];
@@ -126,6 +132,10 @@ $header = ob_get_contents();
 ob_clean();
 // echo $html;
 $footer = $layout->show('print_date') ? 'Today: ' . date('d-m-Y h:i:s') : '';
+if ($preview) {
+    echo PrintSettings::previewPage($header, $html, $footer);
+    exit;
+}
 $mpdf = new mPDF('c', 'A4', null, 10, 10, 10, 65 + 5 * $layout->textLines('header_text'));
 $mpdf->setHeader($header);
 $mpdf->setFooter($footer);
