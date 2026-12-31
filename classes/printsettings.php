@@ -177,9 +177,31 @@ class PrintSettings extends Connection
     /** The layout one document prints with. */
     public static function load($docKey, $shopId)
     {
+        $draft = self::draft();
+        if ($draft !== null) {
+            return new PrintLayout($docKey, $draft);
+        }
         $self = new PrintSettings();
         $all = $self->getAll($shopId);
         return new PrintLayout($docKey, isset($all[$docKey]) ? $all[$docKey] : []);
+    }
+
+    /** Unsaved settings sent by the settings page for its live preview, else null. */
+    private static function draft()
+    {
+        global $userData;
+        if (empty($_POST['preview_layout']) || !is_string($_POST['preview_layout']) || empty($userData['role']) || $userData['role'] !== 'owner') {
+            return null;
+        }
+        $posted = json_decode($_POST['preview_layout'], true);
+        if (!is_array($posted)) {
+            return null;
+        }
+        $draft = ['hide' => isset($posted['hide']) && is_array($posted['hide']) ? array_filter($posted['hide'], 'is_string') : []];
+        foreach (['title', 'header_text', 'footer_text'] as $key) {
+            $draft[$key] = isset($posted[$key]) && is_string($posted[$key]) ? trim($posted[$key]) : '';
+        }
+        return $draft;
     }
 
     /** Throws PDOException when the settings could not be stored. */

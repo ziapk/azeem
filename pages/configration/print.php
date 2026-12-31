@@ -117,7 +117,7 @@ echo mainHeader(['page' => 'print-settings', 'title' => 'Bill & Ledger Settings'
                 </div>
             <?php } ?>
         </div>
-        <form class="col-md-4" method="POST" action="print.php?doc=<?php echo $docKey; ?>">
+        <form id="layoutForm" class="col-md-4" method="POST" action="print.php?doc=<?php echo $docKey; ?>">
             <div class="panel panel-default">
                 <div class="panel-heading"><strong>Header</strong></div>
                 <div class="panel-body">
@@ -162,12 +162,71 @@ echo mainHeader(['page' => 'print-settings', 'title' => 'Bill & Ledger Settings'
         </form>
         <div class="col-md-5">
             <?php if ($previewUrl) { ?>
-                <h5><strong>Preview</strong> <small><?php echo $doc['group'] == 'Ledgers' ? 'a ledger from this shop' : 'your latest document'; ?>, with the saved settings</small></h5>
-                <iframe class="print-preview" src="<?php echo h($previewUrl); ?>"></iframe>
+                <h5><strong>Preview</strong> <small><?php echo $doc['group'] == 'Ledgers' ? 'a ledger from this shop' : 'your latest document'; ?>, updates as you make changes</small></h5>
+                <p id="previewStatus" class="text-warning" style="display: none">Not saved yet. Press Save to keep these changes.</p>
+                <iframe id="preview" class="print-preview" src="<?php echo h($previewUrl); ?>"></iframe>
             <?php } else { ?>
                 <p class="text-muted">No document of this type in this shop yet, so there is nothing to preview.</p>
             <?php } ?>
         </div>
     </div>
 </div>
+<?php if ($previewUrl) { ?>
+    <script>
+        // Live preview: the document is rendered with the form's unsaved settings.
+        (function() {
+            var form = document.getElementById('layoutForm');
+            var frame = document.getElementById('preview');
+            var status = document.getElementById('previewStatus');
+            var timer, latest = 0;
+
+            function layout() {
+                var hide = [];
+                form.querySelectorAll('input[name="show[]"]').forEach(function(box) {
+                    if (!box.checked && !box.disabled) hide.push(box.value);
+                });
+                return {
+                    hide: hide,
+                    title: form.elements.title ? form.elements.title.value : '',
+                    header_text: form.elements.header_text.value,
+                    footer_text: form.elements.footer_text.value
+                };
+            }
+
+            function message(text) {
+                status.textContent = text;
+                status.style.display = '';
+            }
+
+            function refresh() {
+                var request = ++latest;
+                fetch(frame.getAttribute('src'), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    body: new URLSearchParams({ preview_layout: JSON.stringify(layout()) })
+                }).then(function(response) {
+                    if (!response.ok) throw new Error(response.status);
+                    return response.text();
+                }).then(function(html) {
+                    if (request !== latest) return; // a newer change is on its way
+                    var top = frame.contentWindow.scrollY;
+                    var doc = frame.contentDocument;
+                    doc.open();
+                    doc.write(html);
+                    doc.close();
+                    frame.contentWindow.scrollTo(0, top);
+                    message('Not saved yet. Press Save to keep these changes.');
+                }).catch(function() {
+                    if (request === latest) message('The preview could not be updated. You can still press Save.');
+                });
+            }
+
+            form.addEventListener('input', function(event) {
+                if (event.target.name === 'all_bills') return;
+                clearTimeout(timer);
+                timer = setTimeout(refresh, event.target.type === 'checkbox' ? 0 : 400);
+            });
+        })();
+    </script>
+<?php } ?>
 <?php echo mainFooter();
